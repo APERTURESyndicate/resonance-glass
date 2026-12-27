@@ -1,0 +1,422 @@
+/*
+  Resonance Glass
+
+  Resonance draws the floating layout itself: where the panes are, how wide they are, what scrolls.
+  This file is only the look. Remove a section and that part falls back to plain theme surfaces.
+
+  Every colour is mixed from the tokens of the active theme (--mi-*), so themes, accents and
+  custom backgrounds keep working.
+
+  Sections
+    1. Materials         the glass itself, as variables
+    2. Rim               the line of light around every pane
+    3. Window            backdrop, panes, sidebar, search field, toolbar
+    4. Player            side panel and bottom bar
+    5. Full window player
+    6. Settings window
+    7. Home, search
+    8. Tracks, playlists
+    9. Artist, album, profile
+   10. Menus, dialogs, tooltips
+   11. First frame       what shows before the app has loaded
+*/
+
+
+/* ---- 1. Materials ---- */
+
+html[data-shell="floating"] {
+  --gl-base: var(--mi-surface, #121219);
+  --gl-elev: var(--mi-elev, #1f1f29);
+  /* On a black theme the surface is almost the background, so 9% of the text colour goes in:
+     the pane reads as a pane there, and as a light shadow on a light theme. */
+  --gl-pane-bg: color-mix(in srgb, color-mix(in srgb, var(--gl-base), var(--mi-text, #f3f3f7) 9%) 52%, transparent);
+  --gl-sheen: radial-gradient(120% 70% at 50% -12%, color-mix(in srgb, var(--mi-text, #f3f3f7) 16%, transparent), transparent 62%);
+  --gl-pane-blur: blur(30px) saturate(180%);
+  --gl-pane-shadow: 0 18px 50px -18px rgba(0,0,0,.7);
+  --rs-menu-bg: color-mix(in srgb, var(--gl-elev) 76%, transparent);
+  --rs-menu-blur: blur(30px) saturate(190%);
+  --rs-modal-bg: color-mix(in srgb, var(--gl-elev) 82%, transparent);
+  --rs-modal-blur: blur(40px) saturate(180%);
+}
+
+/* "Light graphics" in Settings: blur under a pane is recomputed every frame, so it goes first.
+   The panes stay see-through, just more solid. */
+html[data-shell="floating"][data-gfx="lite"] {
+  --gl-pane-bg: color-mix(in srgb, color-mix(in srgb, var(--gl-base), var(--mi-text, #f3f3f7) 7%) 84%, transparent);
+  --gl-pane-blur: none;
+  --rs-menu-bg: var(--gl-elev);
+  --rs-menu-blur: none;
+  --rs-modal-bg: var(--gl-elev);
+  --rs-modal-blur: none;
+}
+
+
+/* ---- 2. Rim ---- */
+
+/* A one pixel gradient ring, brighter towards the top left corner. */
+.gl-pane::after,
+.gl-group::after,
+.gl-insp-col > div:last-child::after,
+.gl-bar > div::after,
+.gl-stage-circle::after,
+.gl-stage-bar::after,
+.gl-stage-tray::after,
+.gl-set-win::after,
+html[data-shell="floating"] .rs-modal-card::after,
+html[data-shell="floating"] .rs-ev-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(150deg, rgba(255,255,255,.6), rgba(255,255,255,.1) 28%, rgba(255,255,255,0) 50%, rgba(255,255,255,.08) 72%, rgba(255,255,255,.34));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+
+/* ---- 3. Window ---- */
+
+/* The page's main picture (album cover, artist banner), blurred behind everything. */
+.gl-backdrop {
+  filter: blur(80px) saturate(1.5) var(--gl-backdrop-tone, brightness(.72));
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 40%, transparent 100%);
+  transition: opacity .6s ease;
+}
+.gl-backdrop.is-on { opacity: .9; }
+
+.gl-pane {
+  border-radius: 18px;
+  background: var(--gl-sheen), var(--gl-pane-bg);
+  backdrop-filter: var(--gl-pane-blur);
+  -webkit-backdrop-filter: var(--gl-pane-blur);
+  box-shadow: var(--gl-pane-shadow);
+}
+.gl-mark { font-size: 15px; font-weight: 700; }
+
+.gl-search {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mi-text, #f3f3f7) 9%, transparent);
+  color: var(--mi-dim, #9a9aa6);
+}
+.gl-search:hover { color: var(--mi-text, #f3f3f7); }
+.gl-search.is-on { box-shadow: inset 0 0 0 2px var(--mi-accent, #ffffff); color: var(--mi-text, #f3f3f7); }
+.gl-search-x {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mi-text, #f3f3f7) 22%, transparent);
+  color: var(--mi-surface, #121219);
+}
+
+.gl-group {
+  border-radius: 17px;
+  background: var(--gl-pane-bg);
+  backdrop-filter: var(--gl-pane-blur);
+  -webkit-backdrop-filter: var(--gl-pane-blur);
+  box-shadow: 0 8px 24px -12px rgba(0,0,0,.6);
+}
+.gl-group button { border-radius: 14px; }
+.gl-group button:hover { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent); }
+
+.gl-content { border-radius: 18px; }
+.gl-content .mi-scroll { scrollbar-color: transparent transparent; transition: scrollbar-color .2s ease; }
+.gl-content .mi-scroll:hover { scrollbar-color: var(--mi-scroll, rgba(150,150,170,.28)) transparent; }
+
+/* The row with your name at the bottom of the sidebar. */
+.gl-prof { border-radius: 12px; }
+.gl-prof-main { border-radius: 10px; }
+.gl-prof-main:hover, .gl-prof-main.is-on, .gl-prof-icon.is-on { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent); }
+.gl-prof-avatar { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent); color: var(--mi-dim, #9a9aa6); }
+.gl-prof-name { font-size: 13px; font-weight: 600; }
+.gl-prof-sub { font-size: 11px; color: var(--mi-dim, #9a9aa6); }
+.gl-prof-icon { border-radius: 15px; color: var(--mi-dim, #9a9aa6); }
+.gl-prof-icon:hover { color: var(--mi-text, #f3f3f7); }
+
+
+/* ---- 4. Player ---- */
+
+/* The player paints itself with theme tokens, so handing it glass tokens is enough. */
+.gl-insp {
+  --mi-surface: var(--gl-pane-bg);
+  --mi-glass: var(--gl-pane-blur);
+  --mi-shadow: var(--gl-pane-shadow);
+  --mi-radius-lg: 18px;
+}
+.gl-insp-col > div:last-child { background-image: var(--gl-sheen); }
+.gl-resize span { border-radius: 99px; background: var(--mi-border, rgba(255,255,255,.18)); opacity: 0; transition: opacity .15s ease; }
+.gl-insp:hover .gl-resize span, .gl-resize span.is-on { opacity: 1; }
+
+.gl-bar {
+  --mi-surface: var(--gl-pane-bg);
+  --mi-shadow: var(--gl-pane-shadow);
+  --mi-radius-lg: 18px;
+}
+.gl-bar > div { backdrop-filter: var(--gl-pane-blur); -webkit-backdrop-filter: var(--gl-pane-blur); }
+
+/* The cover bleeding through the glass above the player. */
+.gl-np-glow {
+  filter: blur(60px) saturate(1.35) brightness(.7);
+  opacity: .55;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+}
+html[data-gfx="lite"] .gl-np-glow { display: none; }
+.gl-np-source { font-size: 11px; font-weight: 600; color: var(--mi-dim, #9a9aa6); }
+.gl-np-icon { border-radius: 13px; color: var(--mi-dim, #9a9aa6); }
+.gl-np-icon:hover, .gl-np-icon.is-on { color: var(--mi-text, #f3f3f7); background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent); }
+
+
+/* ---- 5. Full window player ---- */
+
+/* Always dark: the picture behind it is the cover, not the theme. */
+.gl-root > .gl-stage { animation: gl-stage-in .28s cubic-bezier(.22,1,.36,1) both; }
+@keyframes gl-stage-in { from { opacity: 0; transform: scale(1.015); } }
+.gl-stage-bg { filter: blur(90px) saturate(1.4) brightness(.55); }
+.gl-stage-shade { background: linear-gradient(90deg, rgba(0,0,0,.25), rgba(0,0,0,.45)); }
+.gl-stage-top .gl-group button.is-on { background: rgba(255,255,255,.18); }
+
+.gl-stage-circle, .gl-stage-bar, .gl-stage-tray {
+  background: rgba(30,30,32,.38);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow: 0 14px 34px -14px rgba(0,0,0,.7);
+}
+.gl-stage-circle { border-radius: 18px; }
+.gl-stage-bar { border-radius: 24px; }
+.gl-stage-tray { border-radius: 18px; }
+html[data-gfx="lite"] .gl-stage-bar,
+html[data-gfx="lite"] .gl-stage-tray,
+html[data-gfx="lite"] .gl-stage-circle { background: rgba(24,24,26,.86); backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+.gl-stage-cover { border-radius: 14px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9); }
+.gl-stage-title { font-size: 24px; line-height: 30px; font-weight: 700; }
+.gl-stage-artist { font-size: 17px; color: rgba(255,255,255,.7); }
+.gl-stage-artist.is-link:hover { color: #ffffff; text-decoration: underline; }
+.gl-stage-chip {
+  border-radius: 17px;
+  background: rgba(255,255,255,.08);
+  backdrop-filter: blur(5px) saturate(150%) brightness(.9);
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(.9);
+}
+.gl-stage-chip:hover { background: rgba(255,255,255,.16); }
+
+.gl-stage-rail { border-radius: 3px; background: rgba(255,255,255,.2); }
+.gl-stage-rail > span { border-radius: 3px; background: #ffffff; }
+.gl-stage-times { font-size: 12px; color: rgba(255,255,255,.65); }
+.gl-stage-mode { color: rgba(255,255,255,.6); }
+.gl-stage-skip { color: #ffffff; }
+.gl-stage-play { border-radius: 30px; background: #ffffff !important; color: #000000; transition: transform .15s ease; }
+.gl-stage-play:hover { transform: scale(1.05); }
+
+.gl-stage-bar button { border-radius: 19px; color: #ffffff; font-size: 13px; font-weight: 600; }
+.gl-stage-bar button:hover, .gl-stage-bar button.is-on { background: rgba(255,255,255,.14); }
+.gl-stage-presets { border-radius: 14px; background: rgba(255,255,255,.1); }
+.gl-stage-presets button { border-radius: 12px; color: rgba(255,255,255,.62); font-size: 12px; font-weight: 600; }
+.gl-stage-presets button.is-on { background: rgba(255,255,255,.18); color: #ffffff; }
+
+
+/* ---- 6. Settings window ---- */
+
+.gl-set-veil { background: rgba(0,0,0,.34); animation: gl-set-fade .18s ease; }
+.gl-set-win {
+  border-radius: 22px;
+  /* Some themes have a see-through surface, so the page background goes underneath it. */
+  background: linear-gradient(var(--mi-surface, #121219), var(--mi-surface, #121219)), var(--mi-bg, #0b0b11);
+  box-shadow: 0 40px 110px -24px rgba(0,0,0,.85), 0 0 0 .5px rgba(0,0,0,.6);
+  --mi-surface-2: color-mix(in srgb, var(--mi-text, #f3f3f7) 6%, transparent);
+  animation: gl-set-rise .22s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes gl-set-fade { from { opacity: 0; } }
+@keyframes gl-set-rise { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+
+/* Only the header is glass: sections scroll under it and show through blurred. */
+.gl-set-head {
+  background: color-mix(in srgb, color-mix(in srgb, var(--mi-surface, #121219), var(--mi-text, #f3f3f7) 6%) 62%, transparent);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--mi-text, #f3f3f7) 8%, transparent);
+}
+html[data-gfx="lite"] .gl-set-head {
+  background: color-mix(in srgb, var(--mi-surface, #121219), var(--mi-text, #f3f3f7) 6%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.gl-set-light {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mi-text, #f3f3f7) 18%, transparent);
+  box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25);
+}
+.gl-set-light.is-close { background: #ff5f57; }
+.gl-set-x { border-top-right-radius: 22px; }
+.gl-set-x:hover { background: #c42b1c; color: #ffffff; }
+.gl-set-title { font-size: 13px; font-weight: 600; }
+.gl-set-tab { border-radius: 10px; color: var(--mi-dim, #9a9aa6); }
+.gl-set-tab span { font-size: 11px; font-weight: 600; }
+.gl-set-tab:hover { color: var(--mi-text, #f3f3f7); }
+.gl-set-tab.is-on { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 14%, transparent); color: var(--mi-text, #f3f3f7); }
+
+
+/* ---- 7. Home, search ---- */
+
+.gl-content .rs-home-title { font-size: 30px !important; line-height: 36px !important; font-weight: 700 !important; letter-spacing: -.01em !important; }
+.gl-content .rs-home-h { font-size: 17px !important; line-height: 22px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+
+/* Wide mix cards. */
+.gl-mix { border-radius: 14px; }
+.gl-mix-art { transition: transform .5s cubic-bezier(.22,1,.36,1); }
+.gl-mix:hover .gl-mix-art { transform: scale(1.03); }
+.gl-mix-tag {
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255,255,255,.14);
+  backdrop-filter: blur(8px) saturate(150%);
+  -webkit-backdrop-filter: blur(8px) saturate(150%);
+}
+.gl-mix-save { border-radius: 15px; background: rgba(0,0,0,.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.gl-mix-save.is-on { background: #ffffff; color: #000000; }
+.gl-mix-bar {
+  border-radius: 14px;
+  background: rgba(30,30,32,.38);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px -12px rgba(0,0,0,.7);
+}
+.gl-mix-name { font-size: 15px; font-weight: 600; }
+.gl-mix-play { border-radius: 17px; background: #ffffff; color: #000000; }
+
+/* Search results. */
+.gl-sr-h { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: 0; }
+.gl-sr-card { border-radius: 14px; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 8%, transparent); }
+.gl-sr-glow { filter: blur(46px) saturate(1.4) brightness(.62); opacity: .85; }
+.gl-sr-art { border-radius: 8px; box-shadow: 0 18px 34px -16px rgba(0,0,0,.75); font-size: 42px; font-weight: 800; }
+.gl-sr-art.is-round { border-radius: 56px; }
+.gl-sr-name { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.01em; }
+.gl-sr-kind { color: var(--mi-dim, #9a9aa6); font-size: 13px; }
+.gl-sr-play {
+  border-radius: 20px;
+  background: var(--mi-play-bg, #f3f3f7);
+  color: var(--mi-play-fg, #0b0b11);
+  box-shadow: 0 10px 22px -10px rgba(0,0,0,.7);
+  transition: transform .16s ease;
+}
+.gl-sr-card:hover .gl-sr-play { transform: scale(1.06); }
+.gl-sr-row { border-radius: 10px; font-size: 13px; }
+.gl-sr-row:hover { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 9%, transparent); }
+.gl-sr-thumb { border-radius: 6px; }
+.gl-sr-title { font-size: 13px; font-weight: 600; }
+.gl-sr-row .gl-sr-title { font-weight: 400; }
+.gl-sr-sub { font-size: 12px; color: var(--mi-dim, #9a9aa6); }
+.gl-sr-dur { color: var(--mi-dim, #9a9aa6); }
+.gl-sr-sq { border-radius: 8px; background-color: var(--mi-elev, #1f1f29); font-size: 38px; font-weight: 800; transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.gl-sr-sq.is-round { border-radius: 50%; }
+.gl-sr-tile:hover .gl-sr-sq { transform: scale(1.03); }
+
+
+/* ---- 8. Tracks, playlists ---- */
+
+/* A dense table: small cover, title, artist, heart, time. Numbers show only while selecting. */
+.gl-content .rs-tk-head { background: transparent !important; padding: 18px 28px 14px !important; }
+.gl-content .rs-tk-search { height: 28px !important; width: 200px !important; padding: 0 10px !important; border-radius: 14px !important; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 9%, transparent) !important; }
+.gl-content .rs-tk-filters { height: 28px; box-sizing: border-box; padding: 2px !important; gap: 0 !important; border-radius: 14px !important; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent) !important; }
+.gl-content .rs-tk-filter { height: 24px; padding: 0 14px !important; border-radius: 12px !important; font-size: 12px !important; font-weight: 600 !important; background: transparent !important; color: var(--mi-dim, #9a9aa6) !important; }
+.gl-content .rs-tk-filter.is-on { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 16%, transparent) !important; color: var(--mi-text, #f3f3f7) !important; }
+
+.gl-content .rs-tk-cols { margin: 0 18px; padding: 0 10px 6px !important; gap: 12px !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; border-bottom-color: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent) !important; }
+.gl-content .rs-tracks:not(.is-selecting) .rs-tk-col-n, .gl-content .rs-tk-col-album { display: none !important; }
+.gl-content .rs-tk-col-cover { width: 28px !important; flex: none; }
+.gl-content .rs-tk-col-title { flex: 2 !important; min-width: 0; }
+.gl-content .rs-tk-col-artist { display: block !important; flex: 1.3; min-width: 0; }
+.gl-content .rs-tk-col-fav { width: 51px !important; flex: none; }
+.gl-content .rs-tk-col-time { width: 48px !important; }
+
+.gl-content .rs-tracks .rs-tr { min-height: 36px; box-sizing: border-box; padding: 4px 10px !important; gap: 12px !important; border-radius: 8px !important; }
+.gl-content .rs-tracks:not(.is-selecting) .rs-tr-n { display: none !important; }
+.gl-content .rs-tracks .rs-row-cover { width: 28px !important; height: 28px !important; border-radius: 5px !important; box-shadow: none !important; }
+.gl-content .rs-tracks .rs-tr-text { display: flex; align-items: center; gap: 12px; }
+.gl-content .rs-tracks .rs-tr-title { flex: 2; min-width: 0; font-size: 13px !important; font-weight: 400 !important; }
+.gl-content .rs-tracks .rs-tr-artist { flex: 1.3; min-width: 0; margin: 0 !important; font-size: 13px !important; }
+.gl-content .rs-tracks .rs-tr-album { display: none !important; }
+.gl-content .rs-tracks .rs-tr-fav { width: 24px !important; }
+.gl-content .rs-tracks .rs-tr-fav .mi-like-btn { padding: 2px !important; }
+.gl-content .rs-tracks .rs-tr-fav .mi-like-btn:has(.rs-ico-heart) { opacity: 0; }
+.gl-content .rs-tracks .rs-tr:hover .rs-tr-fav .mi-like-btn { opacity: 1; }
+.gl-content .rs-tracks .rs-tr-time { width: 48px !important; font-size: 13px !important; font-weight: 400 !important; }
+.gl-content .rs-tracks .rs-tr .mi-more-btn { opacity: 0; }
+.gl-content .rs-tracks .rs-tr:hover .mi-more-btn { opacity: 1; }
+
+/* Playlists: no plate under the header, a tighter grid, a glass tag for who can see it. */
+.gl-content .rs-pl-head { background: transparent !important; padding: 18px 28px 12px !important; align-items: center !important; }
+.gl-content .rs-pl-new { height: 28px !important; padding: 0 14px 0 10px !important; gap: 6px !important; font-size: 13px !important; font-weight: 600 !important; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent) !important; color: var(--mi-text, #f3f3f7) !important; box-shadow: none !important; }
+.gl-content .rs-pl-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 20px 16px !important; }
+.gl-pl-vis {
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255,255,255,.08);
+  backdrop-filter: blur(5px) saturate(150%) brightness(.9);
+  -webkit-backdrop-filter: blur(5px) saturate(150%) brightness(.9);
+}
+.gl-pl-newart { border-radius: 10px; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 10%, transparent); color: var(--mi-dim, #9a9aa6); transition: background .15s ease; }
+.gl-pl-newtile:hover .gl-pl-newart { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 15%, transparent); color: var(--mi-text, #f3f3f7); }
+.gl-pl-newname { font-size: 13px; font-weight: 600; }
+.gl-pl-newhint { font-size: 12px; color: var(--mi-dim, #9a9aa6); }
+
+
+/* ---- 9. Artist, album, profile ---- */
+
+/* The artist banner melts into the page instead of ending with an edge. */
+.gl-content .rs-ah-banner {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,.55) 68%, rgba(0,0,0,.18) 84%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,.55) 68%, rgba(0,0,0,.18) 84%, transparent 100%);
+}
+.gl-content .rs-ah-body { padding-top: 230px !important; }
+.gl-content .rs-ah-avatar { display: none !important; }
+.gl-content .rs-ah-name { font-size: 64px !important; line-height: 70px !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
+
+.gl-content .rs-al-cover { width: 232px !important; height: 232px !important; border-radius: 10px !important; box-shadow: 0 28px 50px -22px rgba(0,0,0,.85) !important; }
+.gl-content .rs-al-title { font-size: 44px !important; line-height: 50px !important; font-weight: 700 !important; }
+.gl-content .rs-al-btn { height: 32px !important; padding: 0 14px !important; font-weight: 600 !important; background: color-mix(in srgb, var(--mi-text, #f3f3f7) 12%, transparent) !important; }
+.gl-content .rs-album .mi-row { height: 40px; box-sizing: border-box; padding: 0 10px !important; border-radius: 8px !important; }
+.gl-pill-play { border-radius: 16px; background: var(--mi-play-bg, #f3f3f7); color: var(--mi-play-fg, #0b0b11); font-size: 13px; font-weight: 600; }
+.gl-pill-play:disabled { opacity: .5; }
+.gl-tl-head { font-size: 11px; font-weight: 600; color: var(--mi-dim, #9a9aa6); border-bottom: 1px solid var(--mi-border, rgba(255,255,255,.08)); }
+
+.gl-content .rs-pf-hero-bg { display: none !important; }
+.gl-content .rs-pf-hero { padding: 40px 28px 4px !important; gap: 24px !important; align-items: center !important; }
+.gl-content .rs-pf-avatar { width: 128px !important; height: 128px !important; box-shadow: 0 24px 50px -20px rgba(0,0,0,.8) !important; }
+.gl-content .rs-pf-name { font-size: 40px !important; line-height: 46px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: var(--mi-text, #f3f3f7) !important; text-shadow: none !important; }
+.gl-content .rs-pf-meta { font-size: 13px !important; color: var(--mi-dim, #9a9aa6) !important; text-shadow: none !important; }
+.gl-content .rs-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 16px !important; }
+.gl-content .rs-stat { padding: 0 !important; background: transparent !important; display: flex; flex-direction: column-reverse; gap: 4px; }
+.gl-content .rs-stat-label { margin: 0 !important; }
+.gl-content .rs-stat-value { font-size: 34px !important; line-height: 40px !important; font-weight: 700 !important; letter-spacing: -.01em !important; font-variant-numeric: tabular-nums; }
+
+
+/* ---- 10. Menus, dialogs, tooltips ---- */
+
+/* These open outside the window layout, so they are found through the attribute on <html>. */
+html[data-shell="floating"] .mi-ctx-btn:hover,
+html[data-shell="floating"] .mi-ctx-btn:focus-visible { background: color-mix(in srgb, var(--mi-text, #f3f3f7) 14%, transparent); }
+
+/* Dialogs set their background inline, and only !important gets past that. */
+html[data-shell="floating"] .rs-modal-card {
+  position: relative;
+  background: var(--rs-modal-bg) !important;
+  backdrop-filter: var(--rs-modal-blur) !important;
+  -webkit-backdrop-filter: var(--rs-modal-blur) !important;
+}
+html[data-shell="floating"] .rs-ev-card { background: var(--rs-modal-bg); backdrop-filter: var(--rs-modal-blur); -webkit-backdrop-filter: var(--rs-modal-blur); }
+html[data-shell="floating"] .rs-tip { background: var(--rs-menu-bg) !important; backdrop-filter: var(--rs-menu-blur); -webkit-backdrop-filter: var(--rs-menu-blur); }
+
+
+/* ---- 11. First frame ---- */
+
+/* Until the app arrives there are only three empty panes, and they should already look like glass. */
+html[data-rs-shell="floating"] .rs-fs-rail,
+html[data-rs-shell="floating"] .rs-fs-np { border-radius: 18px; background: color-mix(in srgb, var(--mi-surface) 62%, transparent); }
+html[data-rs-shell="floating"] .rs-fs-handle span { opacity: 0; }

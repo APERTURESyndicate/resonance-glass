@@ -1,0 +1,6 @@
+# Which layout the styles in look.css are written for.
+layout floating
+# Window buttons until you pick your own in Settings, Design: mac or windows.
+window_buttons mac
+# Track and playlist cards while they are set to Auto: auto, chassis or bare.
+cards bare

@@ -1,0 +1,8 @@
+id resonance-glass
+name Resonance Glass
+version 1.0.0
+author APERTURESyndicate
+description Floating glass panes for the sidebar and the player. Your theme and covers show through them.
+api 3
+icon icon.png
+provides look
